@@ -1,26 +1,105 @@
 name: Native Hub checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
 permissions:
   contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      number: ${{ steps.compute.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: compute
+        run: |
+          version="$(python3 tools/version.py)"
+          echo "number=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$GITHUB_SHA"
+          fi
   desktop:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        include:
+          - {os: windows-2025, target: windows-x64, arch: x64}
+          - {os: windows-11-arm, target: windows-arm64, arch: arm64}
+          - {os: ubuntu-24.04, target: linux-x64, arch: x64}
+          - {os: ubuntu-24.04-arm, target: linux-arm64, arch: arm64}
+          - {os: macos-15-intel, target: macos-x64, arch: x64}
+          - {os: macos-15, target: macos-arm64, arch: arm64}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      HUB_VERSION: ${{ needs.version.outputs.number }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
+          architecture: ${{ matrix.arch }}
           cache: pip
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon0 libgl1
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon0 libgl1 libxcb-cursor0 libxkbcommon-x11-0 xvfb
       - run: 'python -m pip install --only-binary=:all: -r requirements-build.txt'
+      - run: python -m pip check
       - run: python -m unittest discover -s tests
       - run: python build.py
+      - name: Check architecture, dependencies and clean startup
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" = Linux ]]; then
+            xvfb-run -a python tools/package.py "${{ matrix.target }}"
+          else
+            python tools/package.py "${{ matrix.target }}"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.target }}
+          path: .local/artifacts/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  release:
+    needs: [version, desktop]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'fabegalo/native-hub'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+      artifact-metadata: write
+    env:
+      HUB_VERSION: ${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: package-*
+          path: packages
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            packages/*.zip
+            packages/*.tar.gz
+      - name: Verify provenance and compare downloaded draft assets before publication
+        run: bash tools/publish.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

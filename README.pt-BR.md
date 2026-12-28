@@ -4,6 +4,8 @@
 
 Instale, atualize e abra os launchers individuais dos onze projetos Native em um só lugar.
 
+**[Baixar Native Hub](https://github.com/fabegalo/native-hub/releases)** · Extraia o arquivo inteiro e abra o aplicativo. Python e Qt já vêm no pacote. As instruções de desenvolvimento abaixo são para colaboradores.
+
 ![Catálogo no Windows](docs/catalog.png)
 
 Em **Ajustes**, escolha a pasta de instalação. Em **Catálogo**, clique em **Instalar** e depois em **Abrir**. Cada console mantém seus próprios requisitos, jogos, BIOS e saves.

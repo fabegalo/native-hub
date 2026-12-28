@@ -10,6 +10,7 @@ import ssl
 import sys
 import tempfile
 import time
+import certifi
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler
@@ -21,7 +22,8 @@ PROJECTS = {
     "snes-native": "Super Nintendo", "megadrive-native": "Mega Drive",
     "n64-native": "Nintendo 64", "xbox-native": "Xbox", "xone-native": "Xbox One",
 }
-VERSION = "0.1.0-dev"
+VERSION = ((Path(sys._MEIPASS) / "VERSION").read_text().strip()
+           if getattr(sys, "frozen", False) else "0.1.1-dev")
 MAX_DOWNLOAD = 4 * 1024**3
 
 
@@ -109,7 +111,9 @@ class GitHubRedirects(HTTPRedirectHandler):
 
 
 def request(url, headers=None):
-    opener = build_opener(GitHubRedirects(), HTTPSHandler(context=ssl.create_default_context()))
+    context = ssl.create_default_context()
+    context.load_verify_locations(cafile=certifi.where())
+    opener = build_opener(GitHubRedirects(), HTTPSHandler(context=context))
     return opener.open(Request(url, headers={"User-Agent": "native-hub/" + VERSION,
                                              **(headers or {})}), timeout=90 if url.startswith("https://github.com/") else 20)
 

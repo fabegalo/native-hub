@@ -353,6 +353,40 @@ class Hub(QMainWindow):
         event.accept()
 
 
+def self_test(expected):
+    """Exercise the packaged Qt application offline without touching a user's library."""
+    import ssl
+    import tempfile
+    import certifi
+    if VERSION != expected:
+        return 2
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    if not ctx.get_ca_certs():
+        return 3
+    app = QApplication([sys.argv[0]])
+    app.setWindowIcon(QIcon(str(ASSETS / "hub.ico")))
+    app.setStyleSheet(STYLE)
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder)
+        for key in PROJECTS:
+            catalog.write_json(home / "cache" / (key + ".json"),
+                               {"releases": [], "time": time.time()})
+        window = Hub(home)
+        window.setAttribute(Qt.WA_DontShowOnScreen)
+        window.show()
+        end = time.monotonic() + 8
+        while window.pending and time.monotonic() < end:
+            app.processEvents()
+            time.sleep(0.01)
+        ok = (not window.pending and not window.stale and len(window.cards) == 11
+              and not window.grab().isNull() and not app.windowIcon().pixmap(32, 32).isNull()
+              and all(not QIcon(str(ASSETS / (key + ".ico"))).pixmap(32, 32).isNull()
+                      for key in PROJECTS))
+        window.close()
+        app.processEvents()
+        return 0 if ok else 4
+
+
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Native Hub")

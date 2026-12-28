@@ -92,7 +92,6 @@ class HubTests(unittest.TestCase):
         files = extract(path, stage, noop)
         self.assertEqual(layout(stage, PROJECT, files, "linux-x64")[1], PROJECT)
 
-    @unittest.skipIf(os.name == "nt", "macOS framework symlinks")
     def test_framework_links(self):
         path = self.base / "mac.zip"
         with zipfile.ZipFile(path, "w") as z:
@@ -103,6 +102,10 @@ class HubTests(unittest.TestCase):
             link.external_attr = (stat.S_IFLNK | 0o777) << 16
             z.writestr(link, exe.filename)
         stage = self.base / "staged"
+        if os.name == "nt":
+            with self.assertRaisesRegex(ValueError, "Link"):
+                extract(path, stage, noop)
+            return
         files = extract(path, stage, noop)
         self.assertEqual(layout(stage, PROJECT, files, "macos-arm64")[1], exe.filename)
         (stage / "link").unlink()

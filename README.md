@@ -4,6 +4,8 @@
 
 A desktop manager for the eleven Native Projects consoles. Install a release, update it in place and open the project's own launcher.
 
+**[Download Native Hub](https://github.com/fabegalo/native-hub/releases)** · Extract the complete archive, then open the app. Python and Qt are bundled. The build instructions below are for contributors.
+
 ![Native Hub catalog on Windows](docs/catalog.png)
 
 ## Using the Hub
