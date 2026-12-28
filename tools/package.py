@@ -84,6 +84,11 @@ def smoke(folder):
     env["PATH"] = os.environ["SystemRoot"] + r"\System32" if os.name == "nt" else "/usr/bin:/bin"
     if system == "linux" and not env.get("DISPLAY"):
         env["QT_QPA_PLATFORM"] = "offscreen"
+    if system == "linux":
+        plugin = next(folder.rglob("libqxcb.so"))
+        deps = subprocess.check_output(["ldd", plugin], text=True,
+                                       env={**env, "LD_LIBRARY_PATH": str(folder / "_internal")})
+        assert "not found" not in deps, deps
     subprocess.run([folder / entry, "--self-test", version], env=env, cwd=folder.parent,
                    check=True, timeout=55)
 

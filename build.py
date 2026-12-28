@@ -26,6 +26,16 @@ args = [
 ]
 if sys.platform == "win32":
     args += ["--icon", str(root / "assets/hub.ico")]
+desktop_libs = {}
+if sys.platform == "linux" and os.environ.get("GITHUB_ACTIONS"):
+    # A minimal graphical desktop may lack XCB's optional Qt dependencies.
+    for pkg in ("libxcb-cursor0", "libxcb-icccm4", "libxcb-keysyms1", "libxcb-shape0",
+                "libxcb-randr0", "libxcb-render-util0", "libxcb-image0", "libxcb-shm0",
+                "libxcb-sync1", "libxcb-xfixes0", "libxcb-xkb1", "libxcb-util1", "libxkbcommon-x11-0"):
+        paths = subprocess.check_output(["dpkg-query", "-L", pkg], text=True).splitlines()
+        library = next(p for p in paths if re.search(r"/lib[^/]+\.so\.\d+$", p))
+        args += ["--add-binary", library + ":."]
+        desktop_libs[pkg] = Path(library).name
 if sys.platform == "darwin":
     args += ["--osx-bundle-identifier", "io.github.fabegalo.native-hub", "--target-arch", platform.machine()]
 subprocess.run([*args, str(root / "main.py")], cwd=root, check=True)
@@ -33,6 +43,9 @@ dest = out / "dist/native-hub"
 for name in ("LICENSE", "THIRD_PARTY.txt", "README.md", "README.pt-BR.md"):
     shutil.copy2(root / name, dest / name)
 shutil.copytree(root / "licenses", dest / "licenses", dirs_exist_ok=True)
+for pkg, name in desktop_libs.items():
+    assert (dest / "_internal" / name).is_file(), name
+    shutil.copy2(Path("/usr/share/doc") / pkg / "copyright", dest / "licenses" / (pkg + ".txt"))
 license_path = Path(sys.base_prefix) / "LICENSE.txt"
 if not license_path.exists():
     license_path = Path(os.__file__).with_name("LICENSE.txt")
