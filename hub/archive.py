@@ -104,6 +104,9 @@ def layout(stage, project, hashes, system):
     launchers = [project]
     if project in ("xone-native", "n64-native"):
         launchers = [project.removesuffix("-native") + "-launcher"]
+    elif project == "xbox-native":
+        # Packages before the desktop launcher carry only the CLI.
+        launchers = ["xbox-launcher", project]
     if system.startswith("windows"):
         launchers = [n + ".exe" for n in launchers]
     if system.startswith("macos"):

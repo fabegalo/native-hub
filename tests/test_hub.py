@@ -92,6 +92,19 @@ class HubTests(unittest.TestCase):
         files = extract(path, stage, noop)
         self.assertEqual(layout(stage, PROJECT, files, "linux-x64")[1], PROJECT)
 
+    def test_xbox_launcher(self):
+        # The desktop launcher wins over the CLI; the first package had only the CLI.
+        for folder in ("", "pkg/"):
+            for index, names in enumerate((["xbox-native.exe"], ["xbox-native.exe", "xbox-launcher.exe"])):
+                path = self.base / f"xbox{len(folder)}{index}.zip"
+                with zipfile.ZipFile(path, "w") as z:
+                    for name in names:
+                        z.writestr(folder + name, b"app")
+                    z.writestr(folder + "README.md", b"text")
+                stage = path.with_suffix("")
+                files = extract(path, stage, noop)
+                self.assertEqual(layout(stage, "xbox-native", files, "windows-x64")[1], names[-1])
+
     def test_framework_links(self):
         path = self.base / "mac.zip"
         with zipfile.ZipFile(path, "w") as z:
