@@ -12,7 +12,7 @@ A desktop manager for the eleven Native Projects consoles. Install a release, up
 
 Choose the library under **Ajustes**, then select **Instalar**. A project is available only when its official GitHub release includes a matching OS and CPU archive with a SHA-256 digest. The Hub checks the size and digest before extraction. The check relies on the publisher's GitHub account. It is not an independent signature.
 
-Previews are visible by default. Automatic updates are off by default and run only at startup when enabled. Use the refresh button to bypass the one-hour catalog cache. Already installed launchers can open offline.
+Previews are visible by default. Console auto-updates are optional. The Hub itself checks for stable releases at startup, verifies the download and tests it in a separate folder. Reopen the same shortcut to use the update. If the update fails to start, the previous Hub remains available. Use the refresh button to bypass the one-hour catalog cache. Already installed launchers can open offline.
 
 Only Hub installations in the selected folder are managed. Switching folders does not migrate files. Each launcher retains its own runtime, prerequisites, games, firmware and saves. **⋯** offers verification, the installation folder, release notes and removal. Removal keeps added and modified files. Close the console before updating. If local changes conflict with an update, back them up and resolve the conflict first.
 

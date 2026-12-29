@@ -9,7 +9,7 @@ from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QMainWindow, QMenu, QMessageBox, QScrollArea, QVBoxLayout, QWidget)
 
-from . import catalog, install
+from . import catalog, install, self_update
 from .catalog import PROJECTS, VERSION
 from .style import ASSETS, STYLE, icon
 from .widgets import Card, Settings, button, label
@@ -42,7 +42,7 @@ class Worker(QRunnable):
 
 
 class Hub(QMainWindow):
-    def __init__(self, home):
+    def __init__(self, home, check_hub=False):
         super().__init__()
         self.home = home
         self.setWindowTitle("Native Hub")
@@ -65,6 +65,11 @@ class Hub(QMainWindow):
         self.sync_signals.result.connect(self.fetched)
         self.signals.result.connect(self.finished)
         self.signals.progress.connect(self.progress)
+        self.check_hub = check_hub
+        self.hub_checking = False
+        self.hub_ready = False
+        self.hub_signals = Signals(self)
+        self.hub_signals.result.connect(self.hub_checked)
         self.build()
         self.scan()
         self.refresh(False)
@@ -110,7 +115,8 @@ class Hub(QMainWindow):
         self.prefs = button("  Ajustes", self.settings, "settings", "nav")
         nav.addWidget(self.prefs)
         nav.addSpacing(9)
-        nav.addWidget(label("  v" + VERSION))
+        self.version_label = label("  v" + VERSION)
+        nav.addWidget(self.version_label)
         main = QVBoxLayout()
         main.setContentsMargins(28, 28, 22, 14)
         frame.addLayout(main, 1)
@@ -187,7 +193,22 @@ class Hub(QMainWindow):
         self.base, self.auto, self.previews = directory, values["auto"], values["previews"]
         self.scan()
 
+    def hub_checked(self, project, version, error):
+        self.hub_checking = False
+        if version:
+            self.hub_ready = True
+            self.version_label.setText("  v" + version + " ao reabrir")
+            self.version_label.setToolTip("O Native Hub será atualizado na próxima abertura.")
+        elif error:
+            self.version_label.setToolTip("Atualização do Hub indisponível. " + error)
+        else:
+            self.version_label.setToolTip("O Hub está atualizado.")
+
     def refresh(self, force=True):
+        if self.check_hub and not self.hub_checking and not self.hub_ready:
+            self.hub_checking = True
+            self.sync_pool.start(Worker(self.hub_signals, "native-hub",
+                                        lambda progress: self_update.check(self.home, progress)))
         self.sync.setEnabled(False)
         self.pending = set(PROJECTS)
         self.stale.clear()
@@ -403,11 +424,14 @@ def main():
     app.setStyleSheet(STYLE)
     home = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
     home.mkdir(parents=True, exist_ok=True)
+    packaged = getattr(sys, "frozen", False)
+    if packaged and "--hub-active" not in sys.argv and self_update.redirect(home):
+        return 0
     lock = QLockFile(str(home / "native-hub.lock"))
     lock.setStaleLockTime(0)
     if not lock.tryLock(100):
         QMessageBox.information(None, "Native Hub", "O Native Hub já está aberto.")
         return 1
-    window = Hub(home)
+    window = Hub(home, check_hub=packaged)
     window.show()
     return app.exec()

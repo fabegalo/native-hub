@@ -196,6 +196,11 @@ def launch(base, project):
     exe = safe(location(base, project), data["entry"])
     if data["system"] != catalog.target() or exe.is_symlink() or file_hash(exe) != data["files"][data["entry"]]:
         raise ValueError("Launcher incompatível ou alterado")
+    return spawn(exe)
+
+
+def spawn(exe, *arguments):
+    """Start a separate installed app without inheriting PyInstaller's loader paths."""
     env = os.environ.copy()
     for key in ("QT_PLUGIN_PATH", "QML2_IMPORT_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH"):
         env.pop(key, None)
@@ -212,7 +217,7 @@ def launch(base, project):
         import ctypes
         ctypes.windll.kernel32.SetDllDirectoryW(None)
     try:
-        return subprocess.Popen([str(exe)], cwd=exe.parent, env=env)
+        return subprocess.Popen([str(exe), *arguments], cwd=exe.parent, env=env)
     finally:
         if reset:
             ctypes.windll.kernel32.SetDllDirectoryW(sys._MEIPASS)

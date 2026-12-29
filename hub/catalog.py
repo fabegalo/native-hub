@@ -58,7 +58,7 @@ class Package:
 
 
 def packages(project, releases, system):
-    if project not in PROJECTS:
+    if project not in PROJECTS and project != "native-hub":
         raise ValueError("Projeto desconhecido")
     for release in releases:
         tag = release["tag_name"]

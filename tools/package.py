@@ -127,6 +127,13 @@ with tempfile.TemporaryDirectory() as tmp:
         with tarfile.open(archive, "r:gz") as tar:
             tar.extractall(clean, filter="data")
     smoke(clean / stem)
+    # Exercise the same extractor and manifest check the previous Hub will use.
+    if "-" not in version:
+        sys.path.insert(0, str(root))
+        from hub import archive as hub_archive, self_update
+        unpacked = base / "Update"
+        hub_archive.extract(archive, unpacked, lambda *_: None)
+        self_update.validate(unpacked / stem, version, target)
 
 (artifacts / (archive.name + ".sha256")).write_text(digest(archive) + "  " + archive.name + "\n")
 print(f"{archive.name}: clean startup passed, {len(contents)} package files")

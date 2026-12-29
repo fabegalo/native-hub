@@ -10,7 +10,7 @@ Instale, atualize e abra os launchers individuais dos onze projetos Native em um
 
 Em **Ajustes**, escolha a pasta de instalação. Em **Catálogo**, clique em **Instalar** e depois em **Abrir**. Cada console mantém seus próprios requisitos, jogos, BIOS e saves.
 
-Aparecem apenas os pacotes oficiais compatíveis com o sistema e a arquitetura. O Hub confere tamanho e SHA-256 publicados no GitHub. As prévias vêm habilitadas. A atualização automática é opcional e só roda ao iniciar o Hub. O catálogo fica em cache por uma hora. Use o botão de atualização para consultar antes disso.
+Aparecem apenas os pacotes oficiais compatíveis com o sistema e a arquitetura. O Hub confere tamanho e SHA-256 publicados no GitHub. As prévias vêm habilitadas. A atualização automática dos consoles é opcional. O próprio Hub busca versões estáveis ao iniciar, confere o pacote e testa a atualização em outra pasta. Reabra pelo mesmo atalho para usar a nova versão. Se ela falhar ao iniciar, o Hub anterior continua disponível. O catálogo fica em cache por uma hora. Use o botão de atualização para consultar antes disso.
 
 O Hub gerencia apenas os projetos que ele instalou na pasta selecionada. Trocar de pasta não move dados. O menu **⋯** permite verificar arquivos e desinstalar mantendo arquivos adicionados ou alterados. Feche o console antes de atualizar. Se um arquivo alterado entrar em conflito, guarde uma cópia antes de resolver.
 
