@@ -256,8 +256,9 @@ class Hub(QMainWindow):
                 card.hide()
                 continue
             self.grid.addWidget(card, index // self.cols, index % self.cols)
-            if self.busy != p or not card.bar.isVisible():
-                card.render(self, p)
+            card.render(self, p)
+            if self.busy == p:
+                card.progress(*self.current_progress)
             card.show()
             index += 1
         if not index:
@@ -318,10 +319,15 @@ class Hub(QMainWindow):
         if self.busy or p in self.running:
             return
         pkg = self.package(p) if operation == "install" else None
+        if operation == "install" and pkg is None:
+            return  # Only an explicit removal may pass None to manage().
+        stage = {"remove": "Desinstalando", "verify": "Verificando",
+                 "install": "Atualizando" if p in self.installed else "Instalando"}[operation]
         self.busy = p
+        self.current_progress = (stage, 0, 0)
         self.prefs.setEnabled(False)
         self.render()
-        self.progress(p, "Preparando", 0, 0)
+        self.status.setText(PROJECTS[p] + "   ·   " + stage + "…")
 
         def work(progress):
             if operation == "verify":
@@ -332,6 +338,7 @@ class Hub(QMainWindow):
         QThreadPool.globalInstance().start(Worker(self.signals, p, work))
 
     def progress(self, p, stage, n, total):
+        self.current_progress = (stage, n, total)
         self.cards[p].progress(stage, n, total)
         self.status.setText(PROJECTS[p] + "   ·   " + stage + "…")
 
